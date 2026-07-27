@@ -46,6 +46,17 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  const { pathname } = request.nextUrl
+
+  // Only hit Supabase for paths where the auth state actually changes the
+  // response (protected routes, or login/register redirect-if-logged-in).
+  // Public routes skip the network call entirely so they stay responsive
+  // even if Supabase is unreachable or misconfigured.
+  const needsAuthCheck = isProtectedPath(pathname) || pathname === '/login' || pathname === '/register'
+  if (!needsAuthCheck) {
+    return NextResponse.next()
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -68,8 +79,6 @@ export async function proxy(request: NextRequest) {
   )
 
   const { data: { user } } = await supabase.auth.getUser()
-
-  const { pathname } = request.nextUrl
 
   if (!user && isProtectedPath(pathname)) {
     const url = request.nextUrl.clone()
