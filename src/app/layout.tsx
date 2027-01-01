@@ -13,8 +13,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Docs Site — Open-source GitBook alternative",
-  description: "Self-hosted documentation editor built with Next.js and Supabase.",
+  title: "Docs Site | POSTCABINETS",
+  description: "Write and organize documentation in a block editor. ブロックエディタで文書を書いて整理するアプリです。",
+  openGraph: {
+    title: "Docs Site",
+    description: "Write and organize documentation in a block editor. ブロックエディタで文書を書いて整理するアプリです。",
+    type: "website",
+  },
 };
 
 export default function RootLayout({

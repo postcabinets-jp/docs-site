@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import cover from "../../docs/cover.png";
@@ -50,11 +49,6 @@ const features = [
     ]
   }
 ];
-
-export const metadata: Metadata = {
-  title: "Docs Site | POSTCABINETS",
-  description: "Write and organize documentation in a block editor. ブロックエディタで文書を書いて整理するアプリです。",
-};
 
 export default function Home() {
   return (
