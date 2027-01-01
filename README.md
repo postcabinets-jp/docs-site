@@ -1,92 +1,118 @@
-# docs-site
+<p align="center"><img src="docs/cover.png" alt="Docs Site: Write and organize documentation in a block editor." width="100%"></p>
 
-GitBook の代替として使えるセルフホスト型ドキュメントプラットフォーム。$65/月のカスタムドメイン課金や $12/ユーザー課金なしで、チームのドキュメントを管理・公開できます。
+# Docs Site
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpostcabinets-jp%2Fdocs-site&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,NEXT_PUBLIC_SITE_URL&envDescription=Supabase+project+credentials&project-name=docs-site&repository-name=docs-site)
+**Write and organize documentation in a block editor.** Open-source, self-hosted alternative to GitBook.
 
-## 機能
+ブロックエディタで文書を書いて整理するアプリです。GitBookの代わりに、自分の環境で動かせるオープンソースです。
 
-- **ブロックエディタ** — スラッシュコマンドで見出し・コードブロック・コールアウトを挿入
-- **GitHub 双方向同期** — リポジトリの Markdown と双方向同期、変更は PR として送信
-- **カスタムドメイン無料** — セルフホストなので追加コストゼロ
-- **リアルタイム協調編集** — Yjs ベースの CRDT でコンフリクトなし
-- **セマンティック検索** — BYOK（自分の OpenAI キー）でベクトル検索、未設定時は全文検索へフォールバック
-- **プライバシーファースト分析** — クッキーなし・IP 非保存で GDPR 準拠
-- **チームメンバー管理** — Organization/Editor/Viewer ロールとスペース単位のアクセス制御
-- **ページ評価** — 各ページに👍👎フィードバック、集計ダッシュボードで改善優先度を可視化
-- **リダイレクト管理** — GUI で 301/302 リダイレクト設定、ドキュメント再構成時の SEO を維持
+[![CI](https://github.com/postcabinets-jp/docs-site/actions/workflows/ci.yml/badge.svg)](https://github.com/postcabinets-jp/docs-site/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-111111)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-111111?logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-111111?logo=nextdotjs&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-111111?logo=supabase&logoColor=white)
 
-## Quick Start
+[English](#english) · [日本語](#日本語)
 
-### 1. Supabase プロジェクトを作成
+## English
 
-[supabase.com](https://supabase.com) で新規プロジェクトを作成し、マイグレーションを適用します：
+> **Early stage.** This app has not had a security review. Try it, fork it, and build on it, but don't store real customer data in it yet.
 
-```bash
-# Supabase CLI でローカル環境を起動
-supabase start
+### What it does
 
-# マイグレーション適用
-supabase db push
+- **Pages** — create documentation pages
+- **Editor** — save page titles and block content
+- **Publication status** — update a page’s published state
+- **Page deletion** — remove documentation pages
 
-# サンプルデータ投入（オプション）
-supabase db seed
-```
+### Not built yet
 
-### 2. 環境変数を設定
+- **Creating organizations, sites, and spaces** — no screen yet, so add the first rows in Supabase
+- **GitHub sync, real-time co-editing, semantic search, and redirects** — not implemented
 
-```bash
-cp .env.example .env.local
-```
+### Run it locally
 
-`.env.local` に Supabase の認証情報を設定：
+You need Node.js 22 and a [Supabase](https://supabase.com) project.
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-```
+1. Clone and install.
 
-### 3. 開発サーバーを起動
+   ```bash
+   git clone https://github.com/postcabinets-jp/docs-site.git
+   cd docs-site
+   npm install
+   ```
 
-```bash
-npm install
-npm run dev
-```
+2. Run the migration in the Supabase SQL editor.
 
-[http://localhost:3000](http://localhost:3000) を開いてください。
+   - `supabase/migrations/001_initial_schema.sql`
 
-### Vercel への 1 クリックデプロイ
+3. Create `.env.local`.
 
-上の「Deploy with Vercel」ボタンをクリックし、Supabase の認証情報を入力するだけで完了です。
+   ```bash
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 
-## Tech Stack
+   # optional / 任意
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+   ```
 
-| レイヤー | 技術 |
-|---|---|
-| フレームワーク | Next.js 15 (App Router, TypeScript strict) |
-| データベース・認証 | Supabase (PostgreSQL + RLS + Auth) |
-| スタイリング | Tailwind CSS v4 + shadcn/ui |
-| デプロイ | Vercel |
+4. Start the app and open http://localhost:3000.
 
-## データベース構成
+   ```bash
+   npm run dev
+   ```
 
-- **organizations** — 組織（テナント）
-- **organization_members** — メンバーとロール（owner/editor/viewer）
-- **sites** — 公開ドキュメントサイト（カスタムドメイン対応）
-- **spaces** — サイト内のコンテンツグループ（GitHub 同期設定）
-- **pages** — ページ（ツリー構造、parent_id で入れ子）
-- **page_versions** — ページコンテンツのバージョン管理
-- **site_analytics** — プライバシーファーストな PV 計測
-- **page_ratings** — 👍👎 フィードバック
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpostcabinets-jp%2Fdocs-site&env=NEXT_PUBLIC_SUPABASE_ANON_KEY,NEXT_PUBLIC_SUPABASE_URL&project-name=docs-site)
 
-すべてのテーブルに Row Level Security (RLS) が設定されています。
+### Stack and tests
+
+Next.js 16 · React 19 · TypeScript 5 · Supabase · Tailwind CSS 4 · Zod 4 · Vitest 4 · Yjs 13
+
+`npm test` runs unit tests for input validation. There are no end-to-end tests yet.
+
+## 日本語
+
+> **開発の初期段階です。** セキュリティの専門的な確認は受けていません。試用や改造は自由ですが、実際の顧客データはまだ入れないでください。
+
+### できること
+
+- **ページ**: 文書ページを作成
+- **エディタ**: タイトルとブロックを保存
+- **公開状態**: ページの公開状態を更新
+- **ページ削除**: 文書ページを削除
+
+### まだできないこと
+
+- **組織・サイト・スペースの作成**: 画面がまだないので、最初のデータはSupabaseで追加します
+- **GitHub同期・同時編集・意味検索・リダイレクト**: 未実装です
+
+### 手元で動かす
+
+Node.js 22と[Supabase](https://supabase.com)のプロジェクトが必要です。
+
+1. コードを取得して、必要なパッケージを入れます。
+
+   ```bash
+   git clone https://github.com/postcabinets-jp/docs-site.git
+   cd docs-site
+   npm install
+   ```
+
+2. SupabaseのSQLエディタで、次のファイルを実行します。
+
+   - `supabase/migrations/001_initial_schema.sql`
+
+3. 上の英語の手順3と同じ内容で`.env.local`を作ります。
+
+4. `npm run dev`で起動し、http://localhost:3000 を開きます。
+
+`npm test`で入力チェックの単体テストが動きます。画面を通したテストはまだありません。
 
 ## License
 
-MIT
+[MIT](LICENSE)
 
 ---
 
-Built by [POST CABINETS](https://postcabinets.co.jp)
+Built by [POSTCABINETS](https://post-cabinets.com) in Osaka, Japan. More projects: [github.com/postcabinets-jp](https://github.com/postcabinets-jp)

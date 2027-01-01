@@ -50,6 +50,7 @@ create trigger on_auth_user_created
 -- Organizations
 -- ============================================================
 create table organizations (
+  pending_owner_id  uuid default auth.uid() references auth.users(id) on delete set null,
   id          uuid primary key default gen_random_uuid(),
   name        text not null,
   slug        text not null unique,
@@ -59,24 +60,6 @@ create table organizations (
 );
 
 alter table organizations enable row level security;
-
-create policy "members can view their org"
-  on organizations for select
-  using (
-    id in (
-      select organization_id from organization_members
-      where user_id = auth.uid()
-    )
-  );
-
-create policy "members can update their org if owner"
-  on organizations for update
-  using (
-    id in (
-      select organization_id from organization_members
-      where user_id = auth.uid() and role = 'owner'
-    )
-  );
 
 -- ============================================================
 -- Organization Members
@@ -94,28 +77,51 @@ create table organization_members (
 
 alter table organization_members enable row level security;
 
-create policy "members can view org membership"
-  on organization_members for select
-  using (user_id = auth.uid() or
-    organization_id in (
-      select organization_id from organization_members om2
-      where om2.user_id = auth.uid()
-    )
-  );
+create function public.is_org_member(target_id uuid, allowed_roles text[] default null)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.organization_members
+    where organization_id = target_id and user_id = auth.uid()
+      and (allowed_roles is null or role::text = any(allowed_roles))
+  )
+$$;
 
-create policy "owners can manage members"
-  on organization_members for all
-  using (
-    organization_id in (
-      select organization_id from organization_members om2
-      where om2.user_id = auth.uid() and om2.role = 'owner'
-    )
-  );
+create policy "Create own organization"
+  on organizations for insert to authenticated with check (pending_owner_id = auth.uid());
 
--- Allow inserting first member (owner) when creating org
-create policy "allow insert own membership"
-  on organization_members for insert
-  with check (user_id = auth.uid());
+create policy "members can view their org"
+  on organizations for select
+  using (pending_owner_id = auth.uid() or public.is_org_member(id));
+
+create policy "Owner can update org"
+  on organizations for update using (public.is_org_member(id, array['owner']))
+  with check (pending_owner_id is null and public.is_org_member(id, array['owner']));
+
+create policy "Members can view teammates"
+  on organization_members for select using (public.is_org_member(organization_id));
+
+create policy "Creator can register as owner"
+  on organization_members for insert to authenticated
+  with check (user_id = auth.uid() and role = 'owner' and exists (
+    select 1 from public.organizations o
+    where o.id = organization_id and o.pending_owner_id = auth.uid()
+  ));
+
+-- Once the first owner joins, only membership grants access.
+create function public.finish_org_setup()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update public.organizations set pending_owner_id = null
+    where id = new.organization_id and pending_owner_id = new.user_id;
+  return new;
+end;
+$$;
+
+create trigger finish_org_setup after insert on organization_members
+  for each row when (new.role = 'owner') execute function public.finish_org_setup();
+
+create policy "Manage members"
+  on organization_members for all using (public.is_org_member(organization_id, array['owner']));
 
 -- ============================================================
 -- Invitations
